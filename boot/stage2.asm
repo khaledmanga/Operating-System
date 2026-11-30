@@ -66,7 +66,10 @@ print:
     JZ .done
 
     MOV AH, 0x0E
+    XOR BH, BH
+    PUSH SI
     INT 0x10
+    POP SI
 
     JMP print
 

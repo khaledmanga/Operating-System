@@ -12,6 +12,9 @@ start:
 
     MOV [BOOT_DRIVE], DL
 
+    MOV AX, 0x0003
+    INT 0x10
+
     MOV SI, message
     CALL print
 
@@ -49,7 +52,10 @@ print:
     JZ .done
 
     MOV AH, 0x0E
+    XOR BH, BH
+    PUSH SI
     INT 0x10
+    POP SI
 
     JMP print
 
