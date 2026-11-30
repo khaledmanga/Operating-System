@@ -32,10 +32,12 @@ $(BUILD)/kernel.o: kernel/kernel.c | $(BUILD)
 		-c $< -o $@
 
 # Link kernel
-$(BUILD)/kernel.elf: $(BUILD)/kernel.o kernel/linker.ld
+$(BUILD)/kernel.elf: $(BUILD)/entry.o $(BUILD)/kernel.o kernel/linker.ld
 	$(LD) -m elf_i386 \
 		-T kernel/linker.ld \
-		-o $@ $(BUILD)/kernel.o
+		-o $@ \
+		$(BUILD)/entry.o \
+		$(BUILD)/kernel.o
 
 # Convert ELF to raw binary
 $(BUILD)/kernel.bin: $(BUILD)/kernel.elf
@@ -47,6 +49,10 @@ $(BUILD)/kernel_padded.bin: $(BUILD)/kernel.bin
 	size=$$(stat -c '%s' $@); \
 	padded=$$(( (size + 511) / 512 * 512 )); \
 	truncate -s $$padded $@
+
+# Kernel entry
+$(BUILD)/entry.o: boot/entry.asm | $(BUILD)
+	$(NASM) -f elf32 $< -o $@
 
 # Create disk image
 $(BUILD)/os.img: \

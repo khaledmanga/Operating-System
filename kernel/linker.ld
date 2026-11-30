@@ -1,5 +1,5 @@
 
-ENTRY(kernel_main)
+ENTRY(_start)
 
 SECTIONS
 {
@@ -7,7 +7,7 @@ SECTIONS
 
     .text :
     {
-        *(.text.kernel_main)
+        KEEP(*(.text.entry))
         *(.text*)
     }
 
@@ -23,8 +23,13 @@ SECTIONS
 
     .bss :
     {
+        . = ALIGN(16);
+        __bss_start = .;
+
         *(COMMON)
         *(.bss*)
+
+        __bss_end = .;
     }
 
     /DISCARD/ :
