@@ -15,7 +15,7 @@ start:
     MOV SI, message
     CALL print
 
-.load_stage_2:
+load_stage_2:
     MOV AH, 0x02
     MOV AL, 0x01
 
