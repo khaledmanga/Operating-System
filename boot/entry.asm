@@ -8,21 +8,17 @@ extern __bss_start
 extern __bss_end
 
 _start:
-    cli
+    CLD
 
-    mov esp, 0x90000
-    mov ebp, esp
+    MOV EDI, __bss_start
+    MOV ECX, __bss_end
+    SUB ECX, EDI
+    XOR EAX, EAX
+    REP STOSB
 
-    cld
-    mov edi, __bss_start
-    mov ecx, __bss_end
-    sub ecx, edi
-    xor eax, eax
-    rep stosb
-
-    call kernel_main
+    CALL kernel_main
 
 .halt:
-    cli
-    hlt
-    jmp .halt
+    CLI
+    HLT
+    JMP .halt
