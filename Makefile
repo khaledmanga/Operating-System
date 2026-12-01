@@ -25,6 +25,7 @@ all:
 	$(CC) $(CFLAGS) -c src/kernel/tty.c -o $(BUILD)/tty.o
 	$(CC) $(CFLAGS) -c src/kernel/logger.c -o $(BUILD)/logger.o
 	$(CC) $(CFLAGS) -c src/drivers/vga.c -o $(BUILD)/vga.o
+	$(CC) $(CFLAGS) -c src/drivers/ps2_keyboard.c -o $(BUILD)/ps2_keyboard.o
 	$(CC) $(CFLAGS) -c src/arch/x86/io.c -o $(BUILD)/io.o
 	$(CC) $(CFLAGS) -c src/arch/x86/idt.c -o $(BUILD)/idt.o
 	$(CC) $(CFLAGS) -c src/arch/x86/exception.c -o $(BUILD)/exception.o
@@ -34,6 +35,7 @@ all:
 		$(BUILD)/tty.o \
 		$(BUILD)/logger.o \
 		$(BUILD)/vga.o \
+		$(BUILD)/ps2_keyboard.o \
 		$(BUILD)/io.o \
 		$(BUILD)/idt.o \
 		$(BUILD)/exception.o \
