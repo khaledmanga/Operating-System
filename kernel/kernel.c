@@ -1,10 +1,12 @@
 #include "../interrupts/idt.h"
 #include "../logger/logger.h"
+#include "../utils/print.h"
 
 void kernel_main(void) {
-    INFO("Kernel start\n");
+    clear_screen();
+    INFO("Kernel start");
     idt_init();
-    INFO("IDT initialized\n");
+    INFO("IDT initialized");
 
     int a = 10;
     int b = 0;

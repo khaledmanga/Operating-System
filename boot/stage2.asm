@@ -91,7 +91,7 @@ gdt_descriptor:
 DAP:
     DB 0x10
     DB 0x00
-    DW 3
+    DW KERNEL_SECTORS
     DW 0x0000
     DW 0x1000
     DQ 2

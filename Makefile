@@ -23,8 +23,9 @@ $(BUILD)/stage2.bin: boot/stage2.asm $(BUILD)/kernel_padded.bin | $(BUILD)
 	$(NASM) -f bin -DKERNEL_SECTORS=$$sectors $< -o $@
 
 # Kernel object
-$(BUILD)/kernel.o: kernel/kernel.c | $(BUILD)
+$(BUILD)/kernel.o: kernel/kernel.c utils/print.h | $(BUILD)
 	$(CC) -m32 \
+		-masm=intel \
 		-ffreestanding \
 		-fno-pie \
 		-ffunction-sections \
@@ -57,6 +58,8 @@ $(BUILD)/isr.o: interrupts/isr.asm | $(BUILD)
 
 $(BUILD)/logger.o: logger/logger.c logger/logger.h include/common.h | $(BUILD)
 	$(CC) -m32 \
+		-I. \
+		-masm=intel \
 		-ffreestanding \
 		-fno-pie \
 		-fno-stack-protector \
