@@ -1,7 +1,7 @@
-#ifndef LOGGER_LOGGER_H
-#define LOGGER_LOGGER_H
+#ifndef INCLUDE_KERNEL_LOGGER_H
+#define INCLUDE_KERNEL_LOGGER_H
 
-#include "../include/common.h"
+#include "common.h"
 
 void log_message(log_state_t state, const char *message);
 void INFO(const char* message);

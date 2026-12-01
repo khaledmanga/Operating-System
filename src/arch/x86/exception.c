@@ -1,4 +1,4 @@
-#include "exception.h"
+#include "arch/x86/exception.h"
 
 __attribute__((noreturn))
 void exception_handler(void) {

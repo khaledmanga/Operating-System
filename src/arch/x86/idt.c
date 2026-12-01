@@ -1,4 +1,4 @@
-#include "idt.h"
+#include "arch/x86/idt.h"
 
 __attribute__((aligned(0x10)))
 

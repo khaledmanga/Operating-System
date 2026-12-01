@@ -1,5 +1,5 @@
-#ifndef INTERRUPTS_IDT_H
-#define INTERRUPTS_IDT_H
+#ifndef INCLUDE_ARCH_X86_IDT_H
+#define INCLUDE_ARCH_X86_IDT_H
 
 #include <stdint.h>
 #include "isr.h"

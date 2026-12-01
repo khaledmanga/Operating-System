@@ -5,112 +5,56 @@ CC = gcc
 LD = ld
 OBJCOPY = objcopy
 
-.PHONY: all run clean
+CFLAGS = -m32 \
+		 -masm=intel \
+		 -ffreestanding \
+		 -fno-pie \
+		 -fno-stack-protector \
+		 -fno-asynchronous-unwind-tables \
+		 -fno-unwind-tables \
+		 -Iinclude
 
-all: $(BUILD)/os.img
+.PHONY: all run clean inspect
 
-$(BUILD):
+all:
 	mkdir -p $(BUILD)
-
-# Stage 1
-$(BUILD)/stage1.bin: boot/stage1.asm | $(BUILD)
-	$(NASM) -f bin $< -o $@
-
-# Stage 2
-$(BUILD)/stage2.bin: boot/stage2.asm $(BUILD)/kernel_padded.bin | $(BUILD)
-	size=$$(stat -c '%s' $(BUILD)/kernel_padded.bin); \
-	sectors=$$((size / 512)); \
-	$(NASM) -f bin -DKERNEL_SECTORS=$$sectors $< -o $@
-
-# Kernel object
-$(BUILD)/kernel.o: kernel/kernel.c utils/print.h | $(BUILD)
-	$(CC) -m32 \
-		-masm=intel \
-		-ffreestanding \
-		-fno-pie \
-		-ffunction-sections \
-		-fno-stack-protector \
-		-fno-asynchronous-unwind-tables \
-		-fno-unwind-tables \
-		-c $< -o $@
-
-# Interrupt objects
-$(BUILD)/idt.o: interrupts/idt.c interrupts/idt.h interrupts/isr.h | $(BUILD)
-	$(CC) -m32 \
-		-ffreestanding \
-		-fno-pie \
-		-fno-stack-protector \
-		-fno-asynchronous-unwind-tables \
-		-fno-unwind-tables \
-		-c $< -o $@
-
-$(BUILD)/exception.o: interrupts/exception.c interrupts/exception.h | $(BUILD)
-	$(CC) -m32 \
-		-ffreestanding \
-		-fno-pie \
-		-fno-stack-protector \
-		-fno-asynchronous-unwind-tables \
-		-fno-unwind-tables \
-		-c $< -o $@
-
-$(BUILD)/isr.o: interrupts/isr.asm | $(BUILD)
-	$(NASM) -f elf32 $< -o $@
-
-$(BUILD)/logger.o: logger/logger.c logger/logger.h include/common.h | $(BUILD)
-	$(CC) -m32 \
-		-I. \
-		-masm=intel \
-		-ffreestanding \
-		-fno-pie \
-		-fno-stack-protector \
-		-fno-asynchronous-unwind-tables \
-		-fno-unwind-tables \
-		-c $< -o $@
-
-# Link kernel
-$(BUILD)/kernel.elf: $(BUILD)/entry.o $(BUILD)/kernel.o $(BUILD)/idt.o $(BUILD)/exception.o $(BUILD)/isr.o $(BUILD)/logger.o kernel/linker.ld
-	$(LD) -m elf_i386 \
-		-T kernel/linker.ld \
-		-o $@ \
-		$(BUILD)/entry.o \
+	$(NASM) -f bin boot/stage1.asm -o $(BUILD)/stage1.bin
+	$(NASM) -f elf32 src/arch/x86/boot.asm -o $(BUILD)/boot.o
+	$(NASM) -f elf32 src/arch/x86/irq.asm -o $(BUILD)/irq.o
+	$(CC) $(CFLAGS) -ffunction-sections -c src/kernel/kernel.c -o $(BUILD)/kernel.o
+	$(CC) $(CFLAGS) -c src/kernel/tty.c -o $(BUILD)/tty.o
+	$(CC) $(CFLAGS) -c src/kernel/logger.c -o $(BUILD)/logger.o
+	$(CC) $(CFLAGS) -c src/drivers/vga.c -o $(BUILD)/vga.o
+	$(CC) $(CFLAGS) -c src/arch/x86/io.c -o $(BUILD)/io.o
+	$(CC) $(CFLAGS) -c src/arch/x86/idt.c -o $(BUILD)/idt.o
+	$(CC) $(CFLAGS) -c src/arch/x86/exception.c -o $(BUILD)/exception.o
+	$(LD) -m elf_i386 -T linker.ld -o $(BUILD)/kernel.elf \
+		$(BUILD)/boot.o \
 		$(BUILD)/kernel.o \
+		$(BUILD)/tty.o \
+		$(BUILD)/logger.o \
+		$(BUILD)/vga.o \
+		$(BUILD)/io.o \
 		$(BUILD)/idt.o \
 		$(BUILD)/exception.o \
-		$(BUILD)/isr.o \
-		$(BUILD)/logger.o
-
-# Convert ELF to raw binary
-$(BUILD)/kernel.bin: $(BUILD)/kernel.elf
-	$(OBJCOPY) -O binary $< $@
-
-# Pad kernel to sector boundary
-$(BUILD)/kernel_padded.bin: $(BUILD)/kernel.bin
-	cp $< $@
-	size=$$(stat -c '%s' $@); \
+		$(BUILD)/irq.o
+	$(OBJCOPY) -O binary $(BUILD)/kernel.elf $(BUILD)/kernel.bin
+	cp $(BUILD)/kernel.bin $(BUILD)/kernel_padded.bin
+	size=$$(stat -c '%s' $(BUILD)/kernel_padded.bin); \
 	padded=$$(( (size + 511) / 512 * 512 )); \
-	truncate -s $$padded $@
+	truncate -s $$padded $(BUILD)/kernel_padded.bin
+	size=$$(stat -c '%s' $(BUILD)/kernel_padded.bin); \
+	sectors=$$((size / 512)); \
+	$(NASM) -f bin -DKERNEL_SECTORS=$$sectors boot/stage2.asm -o $(BUILD)/stage2.bin
+	cat $(BUILD)/stage1.bin $(BUILD)/stage2.bin $(BUILD)/kernel_padded.bin > $(BUILD)/os.img
 
-# Kernel entry
-$(BUILD)/entry.o: boot/entry.asm | $(BUILD)
-	$(NASM) -f elf32 $< -o $@
-
-# Create disk image
-$(BUILD)/os.img: \
-	$(BUILD)/stage1.bin \
-	$(BUILD)/stage2.bin \
-	$(BUILD)/kernel_padded.bin
-	cat $^ > $@
-
-# Run OS
-run: $(BUILD)/os.img
+run: all
 	qemu-system-i386 -drive format=raw,file=$(BUILD)/os.img
 
-# Inspect kernel
-inspect: $(BUILD)/kernel.elf
-	readelf -h $<
-	readelf -S $<
-	readelf -l $<
+inspect: all
+	readelf -h $(BUILD)/kernel.elf
+	readelf -S $(BUILD)/kernel.elf
+	readelf -l $(BUILD)/kernel.elf
 
-# Clean
 clean:
 	rm -rf $(BUILD)

@@ -1,8 +1,5 @@
-#include "logger.h"
-#include "utils/print.h"
-
-#define VGA_WIDTH 80
-#define VGA_HEIGHT 25
+#include "kernel/logger.h"
+#include "kernel/tty.h"
 
 void log_message(log_state_t state, const char *message) {
     const char *state_str;
@@ -23,11 +20,11 @@ void log_message(log_state_t state, const char *message) {
             break;
     }
 
-    print_to_screen("[");
-    print_to_screen(state_str);
-    print_to_screen("] ");
-    print_to_screen(message);
-    print_to_screen("\n");
+    tty_write("[");
+    tty_write(state_str);
+    tty_write("] ");
+    tty_write(message);
+    tty_write("\n");
 }
 
 void INFO(const char *message) {

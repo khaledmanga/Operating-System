@@ -1,9 +1,9 @@
-#include "../interrupts/idt.h"
-#include "../logger/logger.h"
-#include "../utils/print.h"
+#include "arch/x86/idt.h"
+#include "kernel/logger.h"
+#include "kernel/tty.h"
 
 void kernel_main(void) {
-    clear_screen();
+    tty_clear();
     INFO("Kernel start");
     idt_init();
     INFO("IDT initialized");
