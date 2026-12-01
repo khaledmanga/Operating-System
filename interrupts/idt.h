@@ -1,7 +1,7 @@
 #ifndef INTERRUPTS_IDT_H
 #define INTERRUPTS_IDT_H
 
-#include <cstdint>
+#include <stdint.h>
 #include "isr.h"
 
 /*
@@ -53,6 +53,9 @@ typedef struct {
     uint16_t limit;
     uint32_t base;
 } __attribute__ ((packed)) idtr_t;
+
+void idt_init(void);
+void idt_set_descriptor(uint8_t vector, uint32_t address, uint8_t flag);
 
 #endif
 

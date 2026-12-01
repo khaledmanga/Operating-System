@@ -17,8 +17,10 @@ $(BUILD)/stage1.bin: boot/stage1.asm | $(BUILD)
 	$(NASM) -f bin $< -o $@
 
 # Stage 2
-$(BUILD)/stage2.bin: boot/stage2.asm | $(BUILD)
-	$(NASM) -f bin $< -o $@
+$(BUILD)/stage2.bin: boot/stage2.asm $(BUILD)/kernel_padded.bin | $(BUILD)
+	size=$$(stat -c '%s' $(BUILD)/kernel_padded.bin); \
+	sectors=$$((size / 512)); \
+	$(NASM) -f bin -DKERNEL_SECTORS=$$sectors $< -o $@
 
 # Kernel object
 $(BUILD)/kernel.o: kernel/kernel.c | $(BUILD)
@@ -31,13 +33,48 @@ $(BUILD)/kernel.o: kernel/kernel.c | $(BUILD)
 		-fno-unwind-tables \
 		-c $< -o $@
 
+# Interrupt objects
+$(BUILD)/idt.o: interrupts/idt.c interrupts/idt.h interrupts/isr.h | $(BUILD)
+	$(CC) -m32 \
+		-ffreestanding \
+		-fno-pie \
+		-fno-stack-protector \
+		-fno-asynchronous-unwind-tables \
+		-fno-unwind-tables \
+		-c $< -o $@
+
+$(BUILD)/exception.o: interrupts/exception.c interrupts/exception.h | $(BUILD)
+	$(CC) -m32 \
+		-ffreestanding \
+		-fno-pie \
+		-fno-stack-protector \
+		-fno-asynchronous-unwind-tables \
+		-fno-unwind-tables \
+		-c $< -o $@
+
+$(BUILD)/isr.o: interrupts/isr.asm | $(BUILD)
+	$(NASM) -f elf32 $< -o $@
+
+$(BUILD)/logger.o: logger/logger.c logger/logger.h include/common.h | $(BUILD)
+	$(CC) -m32 \
+		-ffreestanding \
+		-fno-pie \
+		-fno-stack-protector \
+		-fno-asynchronous-unwind-tables \
+		-fno-unwind-tables \
+		-c $< -o $@
+
 # Link kernel
-$(BUILD)/kernel.elf: $(BUILD)/entry.o $(BUILD)/kernel.o kernel/linker.ld
+$(BUILD)/kernel.elf: $(BUILD)/entry.o $(BUILD)/kernel.o $(BUILD)/idt.o $(BUILD)/exception.o $(BUILD)/isr.o $(BUILD)/logger.o kernel/linker.ld
 	$(LD) -m elf_i386 \
 		-T kernel/linker.ld \
 		-o $@ \
 		$(BUILD)/entry.o \
-		$(BUILD)/kernel.o
+		$(BUILD)/kernel.o \
+		$(BUILD)/idt.o \
+		$(BUILD)/exception.o \
+		$(BUILD)/isr.o \
+		$(BUILD)/logger.o
 
 # Convert ELF to raw binary
 $(BUILD)/kernel.bin: $(BUILD)/kernel.elf

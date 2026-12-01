@@ -30,14 +30,7 @@ isr_no_err_stub 7
 isr_err_stub    8
 isr_no_err_stub 9
 isr_err_stub    10
-isr_err_stub    11#ifndef ISR_H
-#define ISR_H
-
-#include <stdint.h>
-
-extern uint32_t isr_stub_table[];
-
-#endif
+isr_err_stub    11
 isr_err_stub    12
 isr_err_stub    13
 isr_err_stub    14
