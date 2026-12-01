@@ -15,6 +15,7 @@ void idt_init(void) {
 
     __asm__ volatile ("lidt %0" : :  "m"(idtr));
 }
+
 void idt_set_descriptor (uint8_t vector, uint32_t address, uint8_t flag) {
     idt_entry_t *idt_entry = &idt[vector];
 

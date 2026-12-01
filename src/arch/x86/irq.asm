@@ -8,15 +8,16 @@ extern exception_handler
 %macro isr_err_stub 1
 global isr_stub_%+%1
 isr_stub_%+%1:
-    call exception_handler
-    iret
+    PUSH DWORD 0
+    PUSH DWORD %1
+    JMP isr_common
 %endmacro
 
 %macro isr_no_err_stub 1
 global isr_stub_%+%1
 isr_stub_%+%1:
-    call exception_handler
-    iret
+    PUSH DWORD %1
+    JMP isr_common
 %endmacro
 
 isr_no_err_stub 0
@@ -51,6 +52,29 @@ isr_no_err_stub 28
 isr_err_stub    29
 isr_err_stub    30
 isr_no_err_stub 31
+
+isr_common:
+    CLT
+    PUSHA
+    MOV EBP, ESP
+
+    AND ESP, 0xFFFFFFF0
+    SUB ESP, 8
+
+    PUSH DWORD [EBP + 36]
+    PUSH DWORD [EBP + 32]
+
+    CALL exception_handler
+
+    MOV ESP, EBP
+
+    POPA
+
+    ADD ESP, 8
+
+    IRETD
+
+section .rodata
 
 global isr_stub_table
 

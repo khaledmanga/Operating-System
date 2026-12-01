@@ -7,6 +7,7 @@ void kernel_main(void) {
     tty_clear();
     INFO("Kernel start");
     idt_init();
+    __asm__ volatile ("int 13");
     INFO("Press one key: ");
     char c = read_from_keyboard();
     print_char_from_keyboard(c);
