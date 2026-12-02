@@ -17,20 +17,36 @@ static const char scancode_to_ascii[128] = {
     [0x39] = ' '
 };
 
+static char translate_scancode(uint8_t scancode) {
+    if (scancode >= sizeof(scancode_to_ascii)) {
+        return '\0';
+    }
+
+    return scancode_to_ascii[scancode];
+}
+
 char read_from_keyboard(void) {
     for (;;) {
         while (!(read_port(0x64) & 0x01)) {
         }
 
         uint8_t scancode = read_port(0x60);
-        if (scancode >= sizeof(scancode_to_ascii)) {
-            continue;
-        }
-
-        char character = scancode_to_ascii[scancode];
+        char character = translate_scancode(scancode);
         if (character != '\0') {
             return character;
         }
+    }
+}
+
+void ps2_keyboard_irq_handler(void) {
+    uint8_t scancode = read_port(0x60);
+    if (scancode & 0x80) {
+        return;
+    }
+
+    char character = translate_scancode(scancode);
+    if (character != '\0') {
+        print_char_from_keyboard(character);
     }
 }
 

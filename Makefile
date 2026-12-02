@@ -29,6 +29,10 @@ all:
 	$(CC) $(CFLAGS) -c src/arch/x86/io.c -o $(BUILD)/io.o
 	$(CC) $(CFLAGS) -c src/arch/x86/idt.c -o $(BUILD)/idt.o
 	$(CC) $(CFLAGS) -c src/arch/x86/exception.c -o $(BUILD)/exception.o
+	$(CC) $(CFLAGS) -c src/arch/x86/irq.c -o $(BUILD)/irq_c.o
+	$(CC) $(CFLAGS) -c src/arch/x86/pic.c -o $(BUILD)/pic.o
+	$(CC) $(CFLAGS) -c src/arch/x86/irr.c -o $(BUILD)/irr.o
+	$(CC) $(CFLAGS) -c src/arch/x86/imr.c -o $(BUILD)/imr.o
 	$(LD) -m elf_i386 -T linker.ld -o $(BUILD)/kernel.elf \
 		$(BUILD)/boot.o \
 		$(BUILD)/kernel.o \
@@ -39,7 +43,11 @@ all:
 		$(BUILD)/io.o \
 		$(BUILD)/idt.o \
 		$(BUILD)/exception.o \
-		$(BUILD)/irq.o
+		$(BUILD)/irq.o \
+		$(BUILD)/irq_c.o \
+		$(BUILD)/pic.o \
+		$(BUILD)/irr.o \
+		$(BUILD)/imr.o
 	$(OBJCOPY) -O binary $(BUILD)/kernel.elf $(BUILD)/kernel.bin
 	cp $(BUILD)/kernel.bin $(BUILD)/kernel_padded.bin
 	size=$$(stat -c '%s' $(BUILD)/kernel_padded.bin); \
