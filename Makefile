@@ -24,6 +24,7 @@ all:
 	$(CC) $(CFLAGS) -ffunction-sections -c src/kernel/kernel.c -o $(BUILD)/kernel.o
 	$(CC) $(CFLAGS) -c src/kernel/tty.c -o $(BUILD)/tty.o
 	$(CC) $(CFLAGS) -c src/kernel/logger.c -o $(BUILD)/logger.o
+	$(CC) $(CFLAGS) -c src/kernel/pmm.c -o $(BUILD)/pmm.o
 	$(CC) $(CFLAGS) -c src/drivers/vga.c -o $(BUILD)/vga.o
 	$(CC) $(CFLAGS) -c src/drivers/ps2_keyboard.c -o $(BUILD)/ps2_keyboard.o
 	$(CC) $(CFLAGS) -c src/arch/x86/io.c -o $(BUILD)/io.o
@@ -33,11 +34,13 @@ all:
 	$(CC) $(CFLAGS) -c src/arch/x86/pic.c -o $(BUILD)/pic.o
 	$(CC) $(CFLAGS) -c src/arch/x86/irr.c -o $(BUILD)/irr.o
 	$(CC) $(CFLAGS) -c src/arch/x86/imr.c -o $(BUILD)/imr.o
+	$(CC) $(CFLAGS) -c src/arch/x86/pit.c -o $(BUILD)/pit.o
 	$(LD) -m elf_i386 -T linker.ld -o $(BUILD)/kernel.elf \
 		$(BUILD)/boot.o \
 		$(BUILD)/kernel.o \
 		$(BUILD)/tty.o \
 		$(BUILD)/logger.o \
+		$(BUILD)/pmm.o \
 		$(BUILD)/vga.o \
 		$(BUILD)/ps2_keyboard.o \
 		$(BUILD)/io.o \
@@ -47,7 +50,8 @@ all:
 		$(BUILD)/irq_c.o \
 		$(BUILD)/pic.o \
 		$(BUILD)/irr.o \
-		$(BUILD)/imr.o
+		$(BUILD)/imr.o \
+		$(BUILD)/pit.o
 	$(OBJCOPY) -O binary $(BUILD)/kernel.elf $(BUILD)/kernel.bin
 	cp $(BUILD)/kernel.bin $(BUILD)/kernel_padded.bin
 	size=$$(stat -c '%s' $(BUILD)/kernel_padded.bin); \
@@ -55,7 +59,7 @@ all:
 	truncate -s $$padded $(BUILD)/kernel_padded.bin
 	size=$$(stat -c '%s' $(BUILD)/kernel_padded.bin); \
 	sectors=$$((size / 512)); \
-	$(NASM) -f bin -DKERNEL_SECTORS=$$sectors boot/stage2.asm -o $(BUILD)/stage2.bin
+	$(NASM) -f bin -I src/arch/x86/ -DKERNEL_SECTORS=$$sectors boot/stage2.asm -o $(BUILD)/stage2.bin
 	cat $(BUILD)/stage1.bin $(BUILD)/stage2.bin $(BUILD)/kernel_padded.bin > $(BUILD)/os.img
 
 run: all

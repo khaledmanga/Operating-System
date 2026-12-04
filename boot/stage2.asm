@@ -41,6 +41,8 @@ load_kernel:
     OR AL, 2
     OUT 0x92, AL
 
+    call memory_map_detect
+
     LGDT[gdt_descriptor]
     
     MOV EAX, CR0
@@ -114,5 +116,7 @@ BOOT_DRIVE db 0
 message db 'Stage 2: Loading kernel ...', 13, 10, 0
 success_message db 'Loading kernel successfully', 13, 10, 0
 disk_error_msg db 'Disk read error', 13, 10, 0
+
+%include "memory_map.asm"
 
 times 512 - ($ - $$) db 0

@@ -1,6 +1,7 @@
 #include "arch/x86/irq.h"
 #include "arch/x86/idt.h"
 #include "arch/x86/pic.h"
+#include "arch/x86/pit.h"
 #include "drivers/ps2_keyboard.h"
 
 void irq_init(void)
@@ -13,7 +14,9 @@ void irq_init(void)
 
 void irq_handler(uint32_t irq)
 {
-    if (irq == 1) {
+    if(irq == 0) {
+        timer_handler();
+    } else if (irq == 1) {
         ps2_keyboard_irq_handler();
     }
 

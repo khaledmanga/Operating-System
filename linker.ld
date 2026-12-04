@@ -3,6 +3,7 @@ ENTRY(_start)
 SECTIONS
 {
     . = 0x10000;
+    __kernel_start = .;
 
     .text :
     {
@@ -30,6 +31,9 @@ SECTIONS
 
         __bss_end = .;
     }
+    
+     . = ALIGN(4096);
+    __kernel_end = .;
 
     /DISCARD/ :
     {
