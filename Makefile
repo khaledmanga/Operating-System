@@ -24,7 +24,8 @@ all:
 	$(CC) $(CFLAGS) -ffunction-sections -c src/kernel/kernel.c -o $(BUILD)/kernel.o
 	$(CC) $(CFLAGS) -c src/kernel/tty.c -o $(BUILD)/tty.o
 	$(CC) $(CFLAGS) -c src/kernel/logger.c -o $(BUILD)/logger.o
-	$(CC) $(CFLAGS) -c src/kernel/pmm.c -o $(BUILD)/pmm.o
+	$(CC) $(CFLAGS) -c src/arch/x86/pmm.c -o $(BUILD)/pmm.o
+	$(CC) $(CFLAGS) -c src/arch/x86/virtual_memory.c -o $(BUILD)/virtual_memory.o
 	$(CC) $(CFLAGS) -c src/drivers/vga.c -o $(BUILD)/vga.o
 	$(CC) $(CFLAGS) -c src/drivers/ps2_keyboard.c -o $(BUILD)/ps2_keyboard.o
 	$(CC) $(CFLAGS) -c src/arch/x86/io.c -o $(BUILD)/io.o
@@ -41,6 +42,7 @@ all:
 		$(BUILD)/tty.o \
 		$(BUILD)/logger.o \
 		$(BUILD)/pmm.o \
+		$(BUILD)/virtual_memory.o \
 		$(BUILD)/vga.o \
 		$(BUILD)/ps2_keyboard.o \
 		$(BUILD)/io.o \

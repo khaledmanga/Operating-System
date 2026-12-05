@@ -4,8 +4,9 @@
 #include "arch/x86/irr.h"
 #include "arch/x86/pic.h"
 #include "arch/x86/pit.h"
+#include "arch/x86/pmm.h"
+#include "arch/x86/virtual_memory.h"
 #include "kernel/logger.h"
-#include "kernel/pmm.h"
 #include "kernel/tty.h"
 
 static void tty_write_uint32(uint32_t value) {
@@ -44,6 +45,39 @@ void kernel_main(void) {
     }
     INFO("Initializing Interrupt Descriptor Table");
     idt_init();
+    INFO("Initializing Paging");
+    paging_init();
+    INFO("Testing Virtual Memory");
+    uint32_t vm_address = vm_allocate_pages(2, PAGE_WRITABLE);
+    if (vm_address == (uint32_t)-1) {
+        ERROR("Virtual memory allocation failed");
+    } else {
+        volatile uint32_t *vm_words = (volatile uint32_t *)vm_address;
+        vm_words[0] = 0x12345678u;
+        vm_words[PAGE_SIZE / sizeof(uint32_t)] = 0x87654321u;
+
+        if (vm_words[0] != 0x12345678u ||
+            vm_words[PAGE_SIZE / sizeof(uint32_t)] != 0x87654321u ||
+            paging_get_physical_address(vm_address) == 0) {
+            ERROR("Virtual memory mapping test failed");
+        } else {
+            INFO("Virtual memory mapping test passed");
+        }
+
+        if (!paging_protect_page(vm_address, 0)) {
+            ERROR("Read-only page protection failed");
+        } else if (!paging_protect_page(vm_address, PAGE_WRITABLE)) {
+            ERROR("Writable page protection restore failed");
+        }
+
+        if (!vm_free_pages(vm_address, 2)) {
+            ERROR("Virtual memory release failed");
+        } else if (paging_get_physical_address(vm_address) != 0) {
+            ERROR("Virtual memory unmap test failed");
+        } else {
+            INFO("Virtual memory allocation and release passed");
+        }
+    }
     INFO("Initializing Programmable Request Controller");
     irq_init();
     INFO("Initializing Programmable Interrupt Controller");

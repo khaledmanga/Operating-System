@@ -1,0 +1,293 @@
+# MyOS
+
+MyOS là hệ điều hành thử nghiệm 32-bit x86, khởi động qua BIOS và hiện chạy ở
+kernel mode. README này ghi trạng thái triển khai hiện tại cùng lộ trình tiếp theo.
+
+## Build và chạy
+
+Yêu cầu: GNU Make, GCC hỗ trợ tạo mã 32-bit, NASM, GNU binutils và QEMU
+(`qemu-system-i386`).
+
+```sh
+make
+make run
+make inspect
+make clean
+```
+
+`make` tạo ảnh đĩa tại `build/os.img`; `make run` build ảnh nếu cần rồi khởi chạy
+ảnh đó bằng QEMU.
+
+## Giai đoạn 1 — Boot & Kernel Foundation
+Phần lớn đã hoàn thành
+- [x] BIOS Bootloader — Stage 1
+- [x] BIOS Bootloader — Stage 2
+- [x] Kernel Loading
+- [x] GDT
+- [x] Protected Mode
+- [x] Kernel Entry (_start)
+- [x] Stack Initialization
+- [x] BSS Initialization
+- [x] Linker Script
+- [x] IDT
+- [x] CPU Exception Handlers
+- [x] PIC 8259
+- [x] IRQ Handling
+- [x] PIT Timer
+- [x] Keyboard Driver cơ bản
+Mục tiêu: Kernel khởi động được, xử lý interrupt và giao tiếp phần cứng cơ bản.
+## Giai đoạn 2 — Memory Management
+Đang triển khai
+### 2.1 Physical Memory Management (PMM)
+- [x] BIOS E820 Memory Map
+- [x] Memory Region Classification
+- [x] Bitmap Allocator
+- [x] Mark Page Used / Free
+- [x] Allocate Physical Page
+- [x] Free Physical Page
+- [ ] PMM Boundary Validation
+- [x] PMM Out-of-Memory Handling
+- [x] PMM Testing (kiểm tra cấp phát và giải phóng cơ bản khi kernel khởi động)
+### 2.2 Virtual Memory & Paging
+- [x] Page Directory
+- [x] Page Table
+- [x] PDE / PTE
+- [x] Identity Mapping
+- [x] Load CR3
+- [x] Enable Paging
+- [x] Dynamic Page Mapping
+- [x] Page Unmapping
+- [x] TLB Invalidation
+- [x] Page Fault Handler (ghi địa chỉ/lý do lỗi rồi dừng kernel)
+- [x] Page Permissions (read-only/writable và supervisor/user)
+- [x] Virtual Page Allocator (cấp phát dải trang ảo liên tiếp)
+- [ ] User / Kernel Address Space Design
+- [ ] Address Space Isolation
+### 2.3 Kernel Heap
+- [ ] Kernel Heap Initialization
+- [ ] kmalloc()
+- [ ] kfree()
+- [ ] krealloc()
+- [ ] kcalloc()
+- [ ] Memory Alignment
+- [ ] Free List / Allocation Strategy
+- [ ] Memory Block Coalescing
+- [ ] Heap Testing
+### 2.4 Kernel Support Library
+- [ ] memcpy()
+- [ ] memset()
+- [ ] memcmp()
+- [ ] strlen()
+- [ ] strcmp()
+- [ ] strcpy()
+- [ ] Integer Formatting
+- [x] Kernel Logging
+- [ ] Kernel Static Library (libk.a)
+
+Giới hạn hiện tại: PMM quản lý tối đa 16 MiB RAM. Paging identity-map 16 MiB đầu;
+VM allocator cấp các dải trang liên tiếp trong vùng ảo `0x01000000`–`0x3FFFFFFF`.
+Page Fault handler hiện chỉ chẩn đoán rồi dừng, chưa có demand paging. Quyền trang
+chưa bao gồm NX; user page có thể đánh dấu nhưng Ring 3 và cách ly address space
+chưa được triển khai. VM allocator chưa phải kernel heap (`kmalloc`/`kfree`).
+
+Mục tiêu: Kernel quản lý được RAM, cấp phát bộ nhớ vật lý và ảo, đồng thời cung cấp các tiện ích dùng chung.
+## Giai đoạn 3 — Process & Execution Management
+Đây là giai đoạn biến Kernel từ một chương trình chạy độc lập thành một hệ điều hành có khả năng chạy nhiều chương trình.
+### 3.1 CPU Privilege & Execution
+- [ ] TSS
+- [ ] Kernel Stack per Task
+- [ ] Ring 3 / User Mode
+- [ ] Ring 0 / Kernel Mode
+- [ ] User-to-Kernel Transition
+- [ ] Kernel-to-User Transition
+- [ ] Protection Boundary
+### 3.2 Process Management
+- [ ] Process Control Block (PCB)
+- [ ] Process Creation
+- [ ] Process Termination
+- [ ] Process State Management
+- [ ] Parent / Child Relationship
+- [ ] Process ID
+- [ ] Process Resource Management
+### 3.3 Thread Management
+- [ ] Thread Control Block (TCB)
+- [ ] Thread Creation
+- [ ] Thread Termination
+- [ ] Thread Stack
+- [ ] Thread State
+- [ ] Kernel Thread
+- [ ] User Thread
+### 3.4 Context Switching & Scheduler
+- [ ] CPU Context Save / Restore
+- [ ] Context Switching
+- [ ] Ready Queue
+- [ ] Round Robin Scheduler
+- [ ] Timer-based Preemption
+- [ ] Sleep / Wakeup
+- [ ] Priority Scheduling
+- [ ] Synchronization
+- [ ] Mutex
+- [ ] Semaphore
+- [ ] Condition Variable
+### 3.5 IPC
+- [ ] Pipe
+- [ ] Shared Memory
+- [ ] Message Queue
+- [ ] Signals
+- [ ] Inter-Process Synchronization
+Mục tiêu: MyOS có thể chạy nhiều process và thread độc lập, phân chia thời gian CPU và cách ly bộ nhớ.
+## Giai đoạn 4 — OS ABI & System API
+Nền tảng quan trọng nhất cho tính Language-Independent
+Đây là lớp giao tiếp giữa mọi chương trình và Kernel.
+### 4.1 System Call Interface
+- [ ] System Call Entry
+- [ ] System Call Dispatcher
+- [ ] System Call Number Convention
+- [ ] Argument Passing Convention
+- [ ] Return Value Convention
+- [ ] Error Code Convention
+- [ ] User-to-Kernel Validation
+- [ ] System Call Documentation
+### 4.2 Core System APIs
+- [ ] Process API
+- [ ] Thread API
+- [ ] File API
+- [ ] Memory Mapping API
+- [ ] Time API
+- [ ] Synchronization API
+- [ ] IPC API
+- [ ] Device I/O API
+- [ ] Networking API
+### 4.3 ABI Specification
+- [ ] CPU Architecture ABI
+- [ ] Calling Convention
+- [ ] Stack Layout
+- [ ] Register Usage
+- [ ] Data Type Size / Alignment
+- [ ] Struct Layout
+- [ ] Symbol Naming
+- [ ] System Call ABI
+- [ ] Binary Compatibility Policy
+- [ ] ABI Versioning
+Mục tiêu: Compiler và runtime không cần biết cách Kernel triển khai bên trong. Chúng chỉ cần tuân theo ABI đã công bố.
+## Giai đoạn 5 — Storage, Filesystem & I/O
+### 5.1 Storage Layer
+- [ ] Disk Driver
+- [ ] ATA / IDE hoặc AHCI Driver
+- [ ] Block Device Interface
+- [ ] Disk Read / Write
+- [ ] Disk Partition Support
+### 5.2 Filesystem
+- [ ] Filesystem Driver
+- [ ] File Metadata
+- [ ] Directory Management
+- [ ] File Read / Write
+- [ ] File Creation / Deletion
+- [ ] Path Resolution
+- [ ] File Descriptor
+- [ ] File Permissions
+### 5.3 Virtual Filesystem (VFS)
+- [ ] VFS Architecture
+- [ ] Common File Interface
+- [ ] Filesystem Mounting
+- [ ] Multiple Filesystem Support
+- [ ] Device Files
+### 5.4 Device & Network I/O
+- [ ] Device Abstraction
+- [ ] Character Device
+- [ ] Block Device
+- [ ] Network Driver
+- [ ] Socket API
+- [ ] TCP/IP Stack
+Mục tiêu: Chương trình có thể đọc, ghi file, tương tác với thiết bị và giao tiếp qua mạng.
+## Giai đoạn 6 — Executable Format & Language Runtime
+Đây là giai đoạn giúp MyOS thực thi chương trình từ nhiều compiler và interpreter khác nhau.
+### 6.1 Executable Loader
+- [ ] ELF Parser
+- [ ] ELF Validation
+- [ ] ELF Segment Loading
+- [ ] Program Header Parsing
+- [ ] Entry Point Initialization
+- [ ] User Stack Initialization
+- [ ] argc / argv
+- [ ] Environment Variables (envp)
+- [ ] Relocation Support
+- [ ] Dynamic Linking
+- [ ] Shared Library Loading
+### 6.2 C Runtime
+- [ ] Startup Code (crt0)
+- [ ] libc
+- [ ] Standard I/O
+- [ ] Memory Allocation
+- [ ] String Library
+- [ ] File API
+- [ ] Process API
+### 6.3 C++ Runtime
+- [ ] C++ ABI
+- [ ] operator new
+- [ ] operator delete
+- [ ] Global Constructors
+- [ ] Global Destructors
+- [ ] Exception Handling
+- [ ] RTTI
+- [ ] Standard Library (libstdc++ hoặc libc++)
+### 6.4 Other Language Runtimes
+- [ ] Rust Runtime / Standard Library
+- [ ] Go Runtime / Garbage Collector
+- [ ] Java Virtual Machine
+- [ ] Python Interpreter
+- [ ] Lua Interpreter
+- [ ] WASM Runtime (WebAssembly)
+Mục tiêu: Các ngôn ngữ có thể sử dụng runtime riêng nhưng vẫn truy cập cùng OS API.
+
+Lưu ý: Không phải tất cả ngôn ngữ đều cần ELF native. Ví dụ JVM thực thi Java bytecode, còn WASM runtime thực thi WebAssembly module. Ta có thể bổ sung các loader/runtime này sau.
+## Giai đoạn 7 — Compiler & Toolchain
+### 7.1 Cross Compilation
+- [ ] MyOS Target Triple
+- [ ] Cross GCC
+- [ ] Cross G++
+- [ ] Binutils
+- [ ] Assembler
+- [ ] Linker
+- [ ] Compiler Target Configuration
+- [ ] MyOS SDK
+- [ ] Standard Headers
+- [ ] Static Library Linking
+### 7.2 Native Toolchain
+- [ ] Port GCC
+- [ ] Port G++
+- [ ] Port Binutils
+- [ ] Port Make
+- [ ] Port CMake
+- [ ] Compiler Driver Configuration
+- [ ] Native Library Linking
+### 7.3 Additional Language Toolchains
+- [ ] Rust Compiler
+- [ ] Go Compiler
+- [ ] Java Toolchain
+- [ ] Python Development Tools
+- [ ] WebAssembly Toolchain
+Mục tiêu: Có thể biên dịch chương trình cho MyOS từ Linux trước, sau đó biên dịch trực tiếp trên MyOS.
+## Giai đoạn 8 — User Environment & Development Platform
+### 8.1 Shell
+- [ ] Command Parser
+- [ ] Command Execution
+- [ ] Environment Variables
+- [ ] Path Resolution
+- [ ] Command Arguments
+- [ ] Pipes / Redirection
+### 8.2 User Applications
+- [ ] Text Editor
+- [ ] File Manager
+- [ ] Terminal
+- [ ] System Utilities
+- [ ] Process Viewer
+- [ ] Memory Viewer
+### 8.3 Development Environment
+- [ ] C/C++ Development SDK
+- [ ] Build System
+- [ ] Package Manager
+- [ ] Debugger
+- [ ] Profiling Tools
+- [ ] Documentation
+- [ ] Language Package Support

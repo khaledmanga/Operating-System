@@ -1,4 +1,4 @@
-#include "kernel/pmm.h"
+#include "arch/x86/pmm.h"
 
 uint8_t bitmap[512];
 
