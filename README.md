@@ -10,13 +10,14 @@ Yêu cầu: GNU Make, GCC hỗ trợ tạo mã 32-bit, NASM, GNU binutils và QE
 
 ```sh
 make
+make libk
 make run
 make inspect
 make clean
 ```
 
 `make` tạo ảnh đĩa tại `build/os.img`; `make run` build ảnh nếu cần rồi khởi chạy
-ảnh đó bằng QEMU.
+ảnh đó bằng QEMU. `make libk` build thư viện hỗ trợ kernel tại `build/libk.a`.
 
 ## Giai đoạn 1 — Boot & Kernel Foundation
 Phần lớn đã hoàn thành
@@ -65,30 +66,34 @@ Mục tiêu: Kernel khởi động được, xử lý interrupt và giao tiếp 
 - [ ] Address Space Isolation
 ### 2.3 Kernel Heap
 - [ ] Kernel Heap Initialization
-- [ ] kmalloc()
-- [ ] kfree()
-- [ ] krealloc()
-- [ ] kcalloc()
-- [ ] Memory Alignment
-- [ ] Free List / Allocation Strategy
-- [ ] Memory Block Coalescing
+- [x] kmalloc()
+- [x] kfree()
+- [x] krealloc()
+- [x] kcalloc()
+- [x] Memory Alignment
+- [x] Free List / Allocation Strategy
+- [x] Memory Block Coalescing
 - [ ] Heap Testing
+
+Heap API được khai báo tại `include/kernel/heap.h` và triển khai tại
+`src/kernel/heap.c`. Heap chưa được khởi tạo hoặc kiểm thử trong lúc kernel chạy.
 ### 2.4 Kernel Support Library
-- [ ] memcpy()
-- [ ] memset()
-- [ ] memcmp()
-- [ ] strlen()
-- [ ] strcmp()
-- [ ] strcpy()
-- [ ] Integer Formatting
+- [x] memcpy()
+- [x] memset()
+- [x] memcmp()
+- [x] strlen()
+- [x] strcmp()
+- [x] strcpy()
+- [x] Integer Formatting
 - [x] Kernel Logging
-- [ ] Kernel Static Library (libk.a)
+- [x] Kernel Static Library (libk.a)
 
 Giới hạn hiện tại: PMM quản lý tối đa 16 MiB RAM. Paging identity-map 16 MiB đầu;
 VM allocator cấp các dải trang liên tiếp trong vùng ảo `0x01000000`–`0x3FFFFFFF`.
 Page Fault handler hiện chỉ chẩn đoán rồi dừng, chưa có demand paging. Quyền trang
 chưa bao gồm NX; user page có thể đánh dấu nhưng Ring 3 và cách ly address space
-chưa được triển khai. VM allocator chưa phải kernel heap (`kmalloc`/`kfree`).
+chưa được triển khai. Kernel heap hiện chưa được khởi tạo với vùng nhớ thực tế;
+VM allocator riêng không thay thế kernel heap.
 
 Mục tiêu: Kernel quản lý được RAM, cấp phát bộ nhớ vật lý và ảo, đồng thời cung cấp các tiện ích dùng chung.
 ## Giai đoạn 3 — Process & Execution Management

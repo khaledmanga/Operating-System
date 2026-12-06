@@ -4,6 +4,7 @@ NASM = nasm
 CC = gcc
 LD = ld
 OBJCOPY = objcopy
+AR = ar
 
 CFLAGS = -m32 \
 		 -masm=intel \
@@ -14,7 +15,13 @@ CFLAGS = -m32 \
 		 -fno-unwind-tables \
 		 -Iinclude
 
-.PHONY: all run clean inspect
+LIBK_CFLAGS = $(CFLAGS) -fno-builtin -Wall -Wextra
+LIBK_OBJECTS = \
+	$(BUILD)/libk/memory.o \
+	$(BUILD)/libk/string.o \
+	$(BUILD)/libk/format.o
+
+.PHONY: all run clean inspect libk
 
 all:
 	mkdir -p $(BUILD)
@@ -22,6 +29,7 @@ all:
 	$(NASM) -f elf32 src/arch/x86/boot.asm -o $(BUILD)/boot.o
 	$(NASM) -f elf32 src/arch/x86/irq.asm -o $(BUILD)/irq.o
 	$(CC) $(CFLAGS) -ffunction-sections -c src/kernel/kernel.c -o $(BUILD)/kernel.o
+	$(CC) $(CFLAGS) -c src/kernel/heap.c -o $(BUILD)/heap.o
 	$(CC) $(CFLAGS) -c src/kernel/tty.c -o $(BUILD)/tty.o
 	$(CC) $(CFLAGS) -c src/kernel/logger.c -o $(BUILD)/logger.o
 	$(CC) $(CFLAGS) -c src/arch/x86/pmm.c -o $(BUILD)/pmm.o
@@ -39,6 +47,7 @@ all:
 	$(LD) -m elf_i386 -T linker.ld -o $(BUILD)/kernel.elf \
 		$(BUILD)/boot.o \
 		$(BUILD)/kernel.o \
+		$(BUILD)/heap.o \
 		$(BUILD)/tty.o \
 		$(BUILD)/logger.o \
 		$(BUILD)/pmm.o \
@@ -71,6 +80,23 @@ inspect: all
 	readelf -h $(BUILD)/kernel.elf
 	readelf -S $(BUILD)/kernel.elf
 	readelf -l $(BUILD)/kernel.elf
+
+$(BUILD)/libk:
+	mkdir -p $(BUILD)/libk
+
+$(BUILD)/libk/memory.o: libk/memory.c | $(BUILD)/libk
+	$(CC) $(LIBK_CFLAGS) -c $< -o $@
+
+$(BUILD)/libk/string.o: libk/string.c | $(BUILD)/libk
+	$(CC) $(LIBK_CFLAGS) -c $< -o $@
+
+$(BUILD)/libk/format.o: libk/format.c | $(BUILD)/libk
+	$(CC) $(LIBK_CFLAGS) -c $< -o $@
+
+$(BUILD)/libk.a: $(LIBK_OBJECTS)
+	$(AR) rcs $@ $^
+
+libk: $(BUILD)/libk.a
 
 clean:
 	rm -rf $(BUILD)
