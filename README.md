@@ -90,22 +90,31 @@ Heap API được khai báo tại `include/kernel/heap.h` và triển khai tại
 
 Giới hạn hiện tại: PMM quản lý tối đa 16 MiB RAM. Paging identity-map 16 MiB đầu;
 VM allocator cấp các dải trang liên tiếp trong vùng ảo `0x01000000`–`0x3FFFFFFF`.
-Page Fault handler hiện chỉ chẩn đoán rồi dừng, chưa có demand paging. Quyền trang
-chưa bao gồm NX; user page có thể đánh dấu nhưng Ring 3 và cách ly address space
-chưa được triển khai. Kernel heap hiện chưa được khởi tạo với vùng nhớ thực tế;
-VM allocator riêng không thay thế kernel heap.
+Page Fault handler chưa có demand paging; ngoài hai lỗi bảo vệ được tạo có chủ ý
+trong bài kiểm tra Ring 3, lỗi trang khác vẫn dừng Kernel. Quyền trang chưa bao
+gồm NX. Ring 3 hiện dùng chung page directory với Kernel, chưa có cách ly address
+space/process. Kernel heap hiện chưa được khởi tạo với vùng nhớ thực tế; VM
+allocator riêng không thay thế kernel heap.
 
 Mục tiêu: Kernel quản lý được RAM, cấp phát bộ nhớ vật lý và ảo, đồng thời cung cấp các tiện ích dùng chung.
 ## Giai đoạn 3 — Process & Execution Management
 Đây là giai đoạn biến Kernel từ một chương trình chạy độc lập thành một hệ điều hành có khả năng chạy nhiều chương trình.
 ### 3.1 CPU Privilege & Execution
-- [ ] TSS
+- [x] TSS
 - [ ] Kernel Stack per Task
-- [ ] Ring 3 / User Mode
-- [ ] Ring 0 / Kernel Mode
-- [ ] User-to-Kernel Transition
-- [ ] Kernel-to-User Transition
-- [ ] Protection Boundary
+- [x] Ring 3 / User Mode
+- [x] Ring 0 / Kernel Mode
+- [x] User-to-Kernel Transition
+- [x] Kernel-to-User Transition
+- [x] Protection Boundary
+
+Mốc này thiết lập GDT phẳng với segment Kernel/User, TSS và kernel stack cho
+transition; `iret` đưa chương trình User vào Ring 3. `int 0x80` là cổng syscall
+DPL 3 để quay vào Ring 0. Chương trình thử ghi vào User Code chỉ đọc và đọc trang
+Kernel; Page Fault handler chỉ phục hồi đúng hai fault thử nghiệm này. Các kết quả
+được báo qua syscall. Đây là một chương trình thử nghiệm duy nhất, chưa phải cơ
+chế process hay address-space isolation. User Code/Stack đặt tại `0x40000000` và
+`0x40400000`, mỗi vùng ở một PDE riêng và ngoài vùng identity-map của Kernel.
 ### 3.2 Process Management
 - [ ] Process Control Block (PCB)
 - [ ] Process Creation

@@ -28,7 +28,17 @@ all:
 	$(NASM) -f bin boot/stage1.asm -o $(BUILD)/stage1.bin
 	$(NASM) -f elf32 src/arch/x86/boot.asm -o $(BUILD)/boot.o
 	$(NASM) -f elf32 src/arch/x86/irq.asm -o $(BUILD)/irq.o
+	$(NASM) -f elf32 src/arch/x86/gdt.asm -o $(BUILD)/gdt_asm.o
+	$(NASM) -f elf32 include/arch/x86/tss.asm -o $(BUILD)/tss_asm.o
+	$(NASM) -f elf32 include/arch/x86/user_mode.asm -o $(BUILD)/user_mode.o
+	$(NASM) -f elf32 src/arch/x86/syscall.asm -o $(BUILD)/syscall.o
+	$(NASM) -f elf32 src/arch/x86/user_program.asm -o $(BUILD)/user_program.o
 	$(CC) $(CFLAGS) -ffunction-sections -c src/kernel/kernel.c -o $(BUILD)/kernel.o
+	$(CC) $(CFLAGS) -c src/kernel/process/user_memory.c -o $(BUILD)/user_memory.o
+	$(CC) $(LIBK_CFLAGS) -c libk/memory.c -o $(BUILD)/memory.o
+	$(CC) $(CFLAGS) -c src/arch/x86/gdt.c -o $(BUILD)/gdt.o
+	$(CC) $(CFLAGS) -c src/arch/x86/tss.c -o $(BUILD)/tss.o
+	$(CC) $(CFLAGS) -c src/arch/x86/syscall.c -o $(BUILD)/syscall_c.o
 	$(CC) $(CFLAGS) -c src/kernel/heap.c -o $(BUILD)/heap.o
 	$(CC) $(CFLAGS) -c src/kernel/tty.c -o $(BUILD)/tty.o
 	$(CC) $(CFLAGS) -c src/kernel/logger.c -o $(BUILD)/logger.o
@@ -46,7 +56,17 @@ all:
 	$(CC) $(CFLAGS) -c src/arch/x86/pit.c -o $(BUILD)/pit.o
 	$(LD) -m elf_i386 -T linker.ld -o $(BUILD)/kernel.elf \
 		$(BUILD)/boot.o \
+		$(BUILD)/gdt_asm.o \
+		$(BUILD)/tss_asm.o \
+		$(BUILD)/user_mode.o \
+		$(BUILD)/syscall.o \
+		$(BUILD)/user_program.o \
 		$(BUILD)/kernel.o \
+		$(BUILD)/user_memory.o \
+		$(BUILD)/memory.o \
+		$(BUILD)/gdt.o \
+		$(BUILD)/tss.o \
+		$(BUILD)/syscall_c.o \
 		$(BUILD)/heap.o \
 		$(BUILD)/tty.o \
 		$(BUILD)/logger.o \

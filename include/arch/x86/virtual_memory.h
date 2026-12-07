@@ -3,12 +3,10 @@
 
 #include <stdbool.h>
 #include <stdint.h>
+#include "arch/x86/paging.h"
 
 #define PAGE_ENTRIES 1024u
 #define PAGE_SIZE 4096u
-#define PAGE_PRESENT 0x001u
-#define PAGE_WRITABLE 0x002u
-#define PAGE_USER 0x004u
 #define PAGE_FRAME_MASK 0xFFFFF000u
 #define PAGE_TABLES_INITIAL_COUNT 4u
 #define PAGE_IDENTITY_MAP_LIMIT \

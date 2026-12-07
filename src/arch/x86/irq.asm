@@ -9,7 +9,6 @@ extern irq_handler
 %macro isr_err_stub 1
 global isr_stub_%+%1
 isr_stub_%+%1:
-    PUSH DWORD 0
     PUSH DWORD %1
     JMP isr_common
 %endmacro
@@ -17,6 +16,7 @@ isr_stub_%+%1:
 %macro isr_no_err_stub 1
 global isr_stub_%+%1
 isr_stub_%+%1:
+    PUSH DWORD 0
     PUSH DWORD %1
     JMP isr_common
 %endmacro
@@ -88,6 +88,8 @@ isr_common:
     AND ESP, 0xFFFFFFF0
     SUB ESP, 8
 
+    LEA EAX, [EBP + 40]
+    PUSH EAX
     PUSH DWORD [EBP + 36]
     PUSH DWORD [EBP + 32]
 

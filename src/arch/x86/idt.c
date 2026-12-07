@@ -1,5 +1,7 @@
 #include "arch/x86/idt.h"
 
+extern void syscall_stub(void);
+
 __attribute__((aligned(0x10)))
 
 static idt_entry_t idt[256];
@@ -12,6 +14,8 @@ void idt_init(void) {
     for(int i = 0; i < 32; ++i) {
         idt_set_descriptor(i, isr_stub_table[i], 0x8E);
     }
+
+    idt_set_descriptor(0x80, (uint32_t)syscall_stub, 0xEE);
 
     __asm__ volatile ("lidt %0" : :  "m"(idtr));
 }

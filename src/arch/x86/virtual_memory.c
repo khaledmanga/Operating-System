@@ -31,11 +31,32 @@ static bool page_table_is_empty(const page_table_t* page_table)
     return true;
 }
 
-static bool page_table_has_user_pages(const page_table_t* page_table)
+static bool page_table_has_user_pages(
+    const page_table_t* page_table,
+    uint32_t ignored_index
+)
 {
     for (uint32_t i = 0; i < PAGE_ENTRIES; i++) {
-        if ((page_table->entries[i] & (PAGE_PRESENT | PAGE_USER)) ==
+        if (i != ignored_index &&
+            (page_table->entries[i] & (PAGE_PRESENT | PAGE_USER)) ==
             (PAGE_PRESENT | PAGE_USER)) {
+            return true;
+        }
+    }
+
+    return false;
+}
+
+static bool page_table_has_supervisor_pages(
+    const page_table_t* page_table,
+    uint32_t ignored_index
+)
+{
+    for (uint32_t i = 0; i < PAGE_ENTRIES; i++) {
+        uint32_t entry = page_table->entries[i];
+        if (i != ignored_index &&
+            (entry & PAGE_PRESENT) &&
+            !(entry & PAGE_USER)) {
             return true;
         }
     }
@@ -198,7 +219,15 @@ bool paging_map_page(
     }
 
     if (flags & PAGE_USER) {
+        if (page_table->entries[pt_index] & PAGE_PRESENT ||
+            page_table_has_supervisor_pages(page_table, PAGE_ENTRIES)) {
+            return false;
+        }
         page_directory.entries[pd_index] |= PAGE_USER;
+    }
+    else if ((pde & PAGE_USER) ||
+             (page_table->entries[pt_index] & PAGE_PRESENT)) {
+        return false;
     }
 
     page_table->entries[pt_index] =
@@ -246,7 +275,7 @@ static bool paging_unmap_page_internal(
         paging_load_directory((uint32_t)&page_directory);
         pmm_free_page((uint32_t)page_table);
     } else {
-        if (!page_table_has_user_pages(page_table)) {
+        if (!page_table_has_user_pages(page_table, PAGE_ENTRIES)) {
             page_directory.entries[pd_index] &= ~PAGE_USER;
         }
         paging_invalidate_page(virtual_address);
@@ -289,6 +318,16 @@ bool paging_protect_page(uint32_t virtual_address, uint32_t flags)
         return false;
     }
 
+    if ((flags & PAGE_USER) &&
+        page_table_has_supervisor_pages(page_table, pt_index)) {
+        return false;
+    }
+    if (!(flags & PAGE_USER) &&
+        (pde & PAGE_USER) &&
+        page_table_has_user_pages(page_table, pt_index)) {
+        return false;
+    }
+
     page_table->entries[pt_index] =
         (pte & PAGE_FRAME_MASK) |
         flags |
@@ -296,7 +335,7 @@ bool paging_protect_page(uint32_t virtual_address, uint32_t flags)
 
     if (flags & PAGE_USER) {
         page_directory.entries[pd_index] |= PAGE_USER;
-    } else if (!page_table_has_user_pages(page_table)) {
+    } else if (!page_table_has_user_pages(page_table, PAGE_ENTRIES)) {
         page_directory.entries[pd_index] &= ~PAGE_USER;
     }
 
